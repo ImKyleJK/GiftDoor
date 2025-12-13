@@ -1,26 +1,99 @@
 # 🎁 GiftDoor
 
-**GiftDoor** is a fully free and open-source digital advent calendar platform that lets people create and share personalised 25-day gift experiences with loved ones anywhere in the world.
+GiftDoor is a Cloudflare-first, SvelteKit-powered digital advent calendar. Each day unlocks a private surprise—messages, media, or gift codes—delivered fast at the edge.
 
-Each day can contain messages, photos, videos, voice notes, links or gift codes, revealed one per day through a festive, mobile-friendly interface. GiftDoor is built to modernise the advent calendar tradition while remaining privacy-first, fast and community-driven.
+This repository now includes ready-to-run examples for Cloudflare D1 (SQLite) and R2 (S3-compatible storage).
 
 ---
 
-## 🚀 Tech Stack
+## 🚀 Stack
 
-![Svelte](https://img.shields.io/badge/SvelteKit-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
-![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-F38020?style=for-the-badge&logo=cloudflare&logoColor=white)
-![Cloudflare D1](https://img.shields.io/badge/Cloudflare%20D1-FAAE40?style=for-the-badge&logo=cloudflare&logoColor=white)
-![Cloudflare R2](https://img.shields.io/badge/Cloudflare%20R2-FAAE40?style=for-the-badge&logo=cloudflare&logoColor=white)
-![MIT License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)
+- SvelteKit + TypeScript
+- Cloudflare Workers (adapter-cloudflare)
+- Cloudflare D1 for relational data
+- Cloudflare R2 for media storage
+- Vite for dev/build
+
+---
+
+## 🔧 Quick start
+
+1) Install dependencies (already run if you used the CLI):
+```sh
+npm install
+```
+
+2) Create or point to your Cloudflare resources, then update `wrangler.toml` with their IDs/names:
+```toml
+[[d1_databases]]
+binding = "DB"
+database_name = "giftdoor-db"
+database_id = "<your-d1-id>"
+# preview_database_id is optional for wrangler dev; set it if you create a preview DB
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "giftdoor-media"
+preview_bucket_name = "giftdoor-media-dev"
+```
+
+3) Run locally:
+```sh
+# Cloudflare runtime with Miniflare (needed to hit D1/R2)
+wrangler dev --persist
+# App will be served on http://127.0.0.1:8787
+
+# Or fast Vite dev without bindings
+npm run dev -- --open
+```
+
+---
+
+## 🗄️ D1 example (`src/routes/api/d1/+server.ts`)
+
+- `GET /api/d1` — creates a `gifts` table if needed and returns the 10 most recent rows.
+- `POST /api/d1` — insert a gift row:  
+```json
+{ "title": "Day 1 surprise", "note": "A warm hello", "day": 1 }
+```
+
+You can hit these from the homepage UI or with `curl`:
+```sh
+curl -X POST http://localhost:5173/api/d1 \
+  -H "content-type: application/json" \
+  -d '{"title":"GiftDoor hello","day":1,"note":"stored in D1"}'
+```
+
+---
+
+## 📦 R2 example (`src/routes/api/r2/+server.ts`)
+
+- `POST /api/r2` — stores a text object at `demos/<filename>.txt`.
+- `GET /api/r2` — lists objects in the `demos/` prefix.
+- `GET /api/r2?key=demos/<filename>.txt` — fetches a specific object.
+
+Example upload:
+```sh
+curl -X POST http://localhost:5173/api/r2 \
+  -H "content-type: application/json" \
+  -d '{"filename":"first-note","content":"hello from GiftDoor"}'
+```
+
+---
+
+## 📂 Project map
+
+- `src/routes/+page.svelte` — landing page with interactive D1/R2 testers.
+- `src/routes/api/d1/+server.ts` — Cloudflare D1 read/write demo with automatic table creation.
+- `src/routes/api/r2/+server.ts` — Cloudflare R2 upload/list demo.
+- `wrangler.toml` — bindings for `DB` (D1) and `BUCKET` (R2).
+- `svelte.config.js` — uses `@sveltejs/adapter-cloudflare`.
 
 ---
 
 ## ✨ What is GiftDoor?
 
-GiftDoor allows a **gifter** to build a digital advent calendar by filling each of the 25 days with personalised digital gifts.  
-A **recipient** receives a private link by email or SMS and can open one door per day, with doors unlocking automatically based on the date.
+GiftDoor allows a **gifter** to build a digital advent calendar by filling each of the 25 days with personalised digital gifts. A **recipient** receives a private link and can open one door per day, unlocking automatically by date.
 
 It’s designed for:
 - Families living apart
@@ -29,134 +102,17 @@ It’s designed for:
 - Parents surprising children
 - Businesses sending seasonal appreciation calendars
 
----
-
-## 🧩 Features
-
-### ✅ Milestone 1 – MVP
+### MVP feature targets
 - User accounts (email / magic link)
 - Create a 25-day digital advent calendar
 - Recipient invite via email
 - Daily door unlocking logic
-- Gift types:
-  - Text messages
-  - Images
-  - Links
-  - Gift card codes
-- Calendar themes (basic)
-- Mobile-first recipient experience
-- Daily reminder emails
-- Open tracking (see which days were opened)
-
----
-
-### 🔜 Milestone 2 – Enhanced Gifting
-- Voice message uploads
-- Video uploads or embeds
-- Emoji reactions on opened doors
-- Recipient “thank you” messages
-- More themes and custom backgrounds
-- Preview calendar as recipient
-- Improved analytics for gifters
-
----
-
-### 🚧 Milestone 3 – Premium & Scale
-- Stripe payments for premium calendars
-- Remove GiftDoor branding option
-- Increased media limits
-- Calendar cloning
-- Multiple recipients per gifter
-- SMS reminders
-- Non-Christmas countdown calendars
-  - Birthdays
-  - Anniversaries
-  - Custom countdowns
-
----
-
-### 🌱 Milestone 4 – Community & Growth
-- Corporate / team calendars
-- CSV recipient imports
-- Content packs (daily affirmations, jokes, challenges)
-- Multi-language support
-- Public demo calendars
-- Plugin-style gift blocks
-
----
-
-## ☁️ Cloudflare-First Architecture
-
-GiftDoor is built entirely on Cloudflare’s edge platform to maximise performance, scalability and cost efficiency.
-
-### Cloudflare Pages + Workers
-- Runs the SvelteKit app at the edge
-- Handles frontend rendering and API endpoints
-- Ultra-low latency worldwide
-- No traditional server required
-
-### Cloudflare D1 (SQLite at the edge)
-- Relational database for:
-  - Users
-  - Calendars
-  - Doors
-  - Gifts
-  - Open events
-- Perfect fit for structured, date-based data
-- Simple schema, easy migrations
-
-### Cloudflare R2
-- Stores uploaded media:
-  - Images
-  - Audio
-  - Video
-- S3-compatible and zero egress fees
-- Keeps the database lightweight
-
-### Cloudflare KV
-- Short-lived magic links
-- Rate limiting
-- Session tokens
-- Caching frequently accessed data
-
-### Cloudflare Cron Triggers & Queues
-- Daily reminder emails
-- Scheduled unlock checks
-- Background processing without blocking requests
-
-### Cloudflare Turnstile
-- Bot protection for:
-  - Sign-up
-  - Login
-  - Invite sending
-- No CAPTCHA friction
-
----
-
-## 🔐 Privacy & Open Source
-
-- Fully **MIT licensed**
-- No tracking beyond essential analytics
-- No selling of user data
-- Self-hostable
-- Built with transparency and security in mind
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome.  
-Issues, feature requests and pull requests are encouraged.
-
-Please see `CONTRIBUTING.md` for guidelines.
+- Gift types: text, images, links, gift card codes
+- Basic themes and mobile-first recipient experience
+- Daily reminder emails and open tracking
 
 ---
 
 ## 📄 License
 
-This project is licensed under the **MIT License**.  
-You are free to use, modify and distribute it, even commercially, with attribution.
-
----
-
-**🎄 Built with care for people who want to feel closer, one door at a time.**
+MIT — free to use, modify, and distribute with attribution.
